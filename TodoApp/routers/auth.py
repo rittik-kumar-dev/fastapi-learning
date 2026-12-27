@@ -1,15 +1,19 @@
 from fastapi import APIRouter,Depends
+from datetime import timedelta,datetime,timezone
 from pydantic import BaseModel
 from models import Users
 from passlib.context import CryptContext
 from database import DbSession
 from fastapi.security import OAuth2PasswordRequestForm
 from typing import Annotated
+from jose import jwt
 
 
 
 
 router=APIRouter()
+SECRET_KEY='a6fdf45f9a26cd8e7a792ec26e80f216abf7dff3043a046e5741eea76675cab5'
+ALGORITHM="HS256"
 bcrypt_context=CryptContext(schemes=['bcrypt'], deprecated='auto')
 
 
@@ -20,6 +24,10 @@ class create_user_request(BaseModel):
     last_name:str
     password:str
     role:str
+    
+class Token(BaseModel):
+    access_token:str
+    token_type:str
 
 @router.post("/auth/")
 def create_user(db:DbSession,
@@ -37,6 +45,13 @@ def create_user(db:DbSession,
     
     db.add(create_user_model)
     db.commit()
+    
+
+def create_access_token(username:str,user_id:int,expires_delta:timedelta):
+    encode={'sub':username,'id':user_id}
+    expires=datetime.now(timezone.utc)+expires_delta
+    encode.update({'exp':expires})
+    return jwt.encode(encode,SECRET_KEY,algorithm=ALGORITHM)
 
 def authinticate_user(username:str,password:str,db):
     user=db.query(Users).filter(Users.username==username).first()
@@ -44,15 +59,16 @@ def authinticate_user(username:str,password:str,db):
         return False
     if not bcrypt_context.verify(password,user.hashed_password):
         return False
-    return True
+    return user
     
-@router.post("/token")
+@router.post("/token",response_model=Token)
 def login_for_access_token(form_data:Annotated[OAuth2PasswordRequestForm,Depends()],
                              db:DbSession):
     user=authinticate_user(form_data.username,form_data.password,db)
     if not user:
-        return "Failed authintication"
-    return "Successful authintication"
+        return {"status":"Failed authintication"}
+    token=create_access_token(user.username,user.id,timedelta(minutes=30))
+    return {'access_token':token,'token_type':'bearer'}
    
     
     
