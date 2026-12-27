@@ -7,15 +7,19 @@ from database import DbSession
 from fastapi.security import OAuth2PasswordRequestForm,OAuth2PasswordBearer
 from typing import Annotated
 from jose import jwt,JWTError
+from fastapi import status
 
 
 
 
-router=APIRouter()
+router=APIRouter(
+    prefix="/auth",
+    tags=['auth']
+)
 SECRET_KEY='a6fdf45f9a26cd8e7a792ec26e80f216abf7dff3043a046e5741eea76675cab5'
 ALGORITHM="HS256"
 bcrypt_context=CryptContext(schemes=['bcrypt'], deprecated='auto')
-oauth2_bearer=OAuth2PasswordBearer(tokenUrl='token')
+oauth2_bearer=OAuth2PasswordBearer(tokenUrl='/auth/token')
 
 class create_user_request(BaseModel):
     username:str
@@ -29,7 +33,7 @@ class Token(BaseModel):
     access_token:str
     token_type:str
 
-@router.post("/auth/")
+@router.post("/")
 def create_user(db:DbSession,
                 create_user_request:create_user_request):
     create_user_model=Users(
@@ -77,7 +81,7 @@ def login_for_access_token(form_data:Annotated[OAuth2PasswordRequestForm,Depends
                              db:DbSession):
     user=authinticate_user(form_data.username,form_data.password,db)
     if not user:
-        return {"status":"Failed authintication"}
+         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail="could not validate user")
     token=create_access_token(user.username,user.id,timedelta(minutes=30))
     return {'access_token':token,'token_type':'bearer'}
    
