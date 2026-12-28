@@ -6,9 +6,11 @@ from typing import Annotated
 from fastapi import Depends
 
 
-SQLALCHEMY_DATABASE_URL = 'sqlite:///./todos.db'
+SQLALCHEMY_DATABASE_URL = (
+    "postgresql+psycopg://postgres:1010@localhost:5432/TodoApplicationDatabase"
+)
 
-engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={'check_same_thread': False})
+engine = create_engine(SQLALCHEMY_DATABASE_URL)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
