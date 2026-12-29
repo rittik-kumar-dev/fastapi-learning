@@ -18,6 +18,8 @@ from routers.auth import bcrypt_context
 class ChangePasswordRequest(BaseModel):
     current_password: str =Field(min_length=8)
     new_password: str
+class phone_number_change(BaseModel):
+    new_phone_number:str
 
 
 
@@ -49,6 +51,24 @@ def change_password(
 )
     db_user.hashed_password=new_hashed_password
     db.commit()
+    
+    
+@router.put("/change-phone_number")
+def change_phone_number(
+    number:phone_number_change,
+    user: user_dependency,
+    db: DbSession
+):
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail="authintication failed")
+    db_user=db.query(Users).filter(Users.id==user.get('id')).first()
+    
+    if db_user is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail="authintication failed")
+    
+    db_user.phone_number=number.new_phone_number
+    db.commit()
+    
     
     
     
